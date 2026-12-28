@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 1.0.0)'
+        description: 'Release version (e.g., v1.0.0)'
         required: true
         type: string
 
@@ -60,6 +60,8 @@ jobs:
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.version }}
+          target_commitish: ${{ github.sha }}
           name: "mgservice ${{ github.event.inputs.version }}"
           body: |
             Thank you for downloading. If you face any issues please do not hesitate to open an issue.
