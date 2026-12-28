@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag version (e.g., v1.0.0)'
+        description: 'Release version (e.g., 1.0.0)'
         required: true
         type: string
 
@@ -46,8 +46,10 @@ jobs:
             -r ${{ matrix.rid }} \
             --self-contained true \
             -p:PublishSingleFile=true \
+            -p:AssemblyName=mgservice \
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:DebugType=None \
+            -p:Version=${{ github.event.inputs.version }} \
             -o ./publish/${{ matrix.rid }}
 
       - name: Rename binary with platform suffix
@@ -58,4 +60,11 @@ jobs:
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: ./publish/${{ matrix.rid }}/YourAppName-${{ matrix.rid }}-${{ github.event.inputs.version }}${{ matrix.ext }}
+          name: "mgservice ${{ github.event.inputs.version }}"
+          body: |
+            Thank you for downloading. If you face any issues please do not hesitate to open an issue.
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: ./publish/${{ matrix.rid }}/mgservice-${{ matrix.rid }}-${{ github.event.inputs.version }}${{ matrix.ext }}
