@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., v1.0.0)'
+        description: 'Release version (e.g., 1.0.0)'
         required: true
         type: string
 
@@ -21,14 +21,14 @@ jobs:
             ext: .exe
           - rid: win-arm64
             ext: .exe
-          - rid: linux-x64
-            ext: ""
-          - rid: linux-arm64
-            ext: ""
-          - rid: osx-x64
-            ext: ""
-          - rid: osx-arm64
-            ext: ""
+          # - rid: linux-x64
+          #   ext: ""
+          # - rid: linux-arm64
+          #   ext: ""
+          # - rid: osx-x64
+          #   ext: ""
+          # - rid: osx-arm64
+          #   ext: ""
 
     steps:
       - name: Checkout code
@@ -55,18 +55,36 @@ jobs:
       - name: Rename binary with platform suffix
         run: |
           mv ./publish/${{ matrix.rid }}/mgservice${{ matrix.ext }} \
-             ./publish/${{ matrix.rid }}/mgservice-${{ matrix.rid }}-${{ github.event.inputs.version }}${{ matrix.ext }}
+             ./publish/${{ matrix.rid }}/mgservice-v${{ github.event.inputs.version }}-${{ matrix.rid }}${{ matrix.ext }}
+
+      - name: Copy extra files and package archive
+        env:
+          INPUT_VER: ${{ github.event.inputs.version }}
+        run: |
+          cp ./ServiceInstaller/*.ps1 ./publish/${{ matrix.rid }}/
+          cd ./publish/${{ matrix.rid }}
+          if [ "${{ matrix.ext }}" = ".exe" ]; then
+            zip -r "../mgservice-v${{ github.event.inputs.version }}-${{ matrix.rid }}.zip" .
+          else
+            tar -czf "../mgservice-v${{ github.event.inputs.version }}-${{ matrix.rid }}.tar.gz" .
+          fi
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
           target_commitish: ${{ github.sha }}
-          name: "mgservice ${{ github.event.inputs.version }}"
+          name: "MGService v${{ github.event.inputs.version }}"
           body: |
+            MGService is an implementation of Microsoft Garnet with Windows Services.
+            Windows 11+ is supported, anything lower might work but untested. Included alongside the files are the service installer/remover.
+            
             Thank you for downloading. If you face any issues please do not hesitate to open an issue.
           generate_release_notes: true
           draft: false
           prerelease: false
           make_latest: true
-          files: ./publish/${{ matrix.rid }}/mgservice-${{ matrix.rid }}-${{ github.event.inputs.version }}${{ matrix.ext }}
+          files: |
+            ./publish/mgservice-v${{ github.event.inputs.version }}-${{ matrix.rid }}.zip
+            ./publish/mgservice-v${{ github.event.inputs.version }}-${{ matrix.rid }}.tar.gz
+          fail_on_unmatched_files: false
